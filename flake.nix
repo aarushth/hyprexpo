@@ -73,7 +73,15 @@
       devShells = eachSystem (system: {
         default = pkgsFor.${system}.mkShell {
           inputsFrom = [ self.packages.${system}.hyprexpo ];
-          packages = with pkgsFor.${system}; [ clang-tools gnumake cmake ];
+          # Hyprland itself, so scripts/run-nested.sh runs the build the plugin compiles against.
+          # (`hyprland` alone would name the flake input, not the package.)
+          packages = with pkgsFor.${system}; [
+            pkgsFor.${system}.hyprland
+            clang-tools
+            gnumake
+            cmake
+            inotify-tools
+          ];
         };
       });
 

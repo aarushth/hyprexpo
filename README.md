@@ -57,6 +57,41 @@ hl.on("hyprland.start", function()
 end)
 ```
 
+### Nix
+
+The repository is a flake. Build the plugin against the same Hyprland you run by making its `hyprland` input follow yours:
+
+```nix
+# flake.nix
+inputs = {
+  hyprland.url = "github:hyprwm/Hyprland";
+  hyprexpo = {
+    url = "github:aarushth/hyprexpo";
+    inputs.hyprland.follows = "hyprland";
+  };
+};
+```
+
+If you use Hyprland from nixpkgs rather than its flake, apply `inputs.hyprexpo.overlays.default` instead. It adds `pkgs.hyprlandPlugins.hyprexpo`, built against `pkgs.hyprland`.
+
+Then link the plugin to a fixed path with home-manager:
+
+```nix
+{ pkgs, inputs, ... }:
+{
+  xdg.dataFile."hypr/plugins/hyprexpo.so".source =
+    "${inputs.hyprexpo.packages.${pkgs.stdenv.hostPlatform.system}.hyprexpo}/lib/libhyprexpo.so";
+}
+```
+
+and load it from your `hyprland.lua`:
+
+```lua
+hl.plugin.load(os.getenv("HOME") .. "/.local/share/hypr/plugins/hyprexpo.so")
+```
+
+`nix build github:aarushth/hyprexpo` builds it on its own, against Hyprland v0.57.0.
+
 ### Build from source
 
 You need a C++23 compiler, `pkg-config`, Hyprland's development headers, and these pkg-config packages:
@@ -310,7 +345,7 @@ These are still accepted so old configs load, but shouldn't be used in new ones.
 
 ## Troubleshooting
 
-**The plugin won't load, with an API or hash mismatch.** The plugin must be built against the exact Hyprland revision you're running. Rebuild it and load it again. If `pkg-config --modversion hyprland` doesn't print your running version, an old `hyprland.pc` is being picked up first. Remove it or point `PKG_CONFIG_PATH` at the right headers.
+**The plugin won't load, with an API or hash mismatch.** The plugin must be built against the exact Hyprland revision you're running. Rebuild it and load it again. On Nix, check that the `hyprexpo` input's `hyprland` follows the Hyprland you actually run. If `pkg-config --modversion hyprland` doesn't print your running version, an old `hyprland.pc` is being picked up first. Remove it or point `PKG_CONFIG_PATH` at the right headers.
 
 **Errors appear at startup, then go away.** Plugins usually load after your config first runs. hyprexpo reloads the config as soon as it loads, so anything that depends on it takes effect at that point.
 
@@ -329,9 +364,11 @@ make dev-reload   # rebuild, unload and load again
 make install      # replace the hyprpm-managed copy, then run hyprpm reload
 ```
 
+`nix develop` (or `direnv allow`, using the included `.envrc`) gives you a shell with every build dependency.
+
 `make install` may need `sudo make install INSTALL_USER="$USER"` where hyprpm's cache is owned by root.
 
-`scripts/run-nested.sh` and `scripts/dev-watch.sh` generate a hyprlang config for a nested session, so they need updating to Lua before they'll work on Hyprland 0.57. Until then, test in a session you don't mind losing.
+To test without risking your session, `scripts/run-nested.sh` builds the plugin and starts Hyprland in a window inside your current session, using [`scripts/nested.lua`](scripts/nested.lua) as its config: **F10** toggles the overview, **Alt+1**-**9** switch workspaces, **Alt+Return** opens a terminal and **Alt+Shift+E** exits. `scripts/dev-watch.sh` does the same and rebuilds and restarts it whenever a source file changes; it needs `inotifywait` from inotify-tools. The nested Hyprland must be the exact build the plugin compiles against, so on NixOS run both from `nix develop`.
 
 Before a release, check at least:
 
