@@ -13,8 +13,7 @@
 #include <hyprland/src/render/OpenGL.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/helpers/time/Time.hpp>
-#include <hyprland/src/state/WorkspaceState.hpp>
-#include <hyprland/src/state/WorkspacePlacementController.hpp>
+#include "HyprlandHeadersCompat.hpp"
 #undef private
 #undef protected
 #include <algorithm>
@@ -34,7 +33,7 @@ void COverview::redrawID(int id, bool forcelowres) {
 
     blockOverviewRendering = true;
 
-    Render::GL::g_pHyprOpenGL->makeEGLCurrent();
+    HyprexpoCompat::gl()->makeEGLCurrent();
     settleWorkspaceMoveAnimations();
 
     id = std::clamp(id, 0, SIDE_LENGTH * SIDE_LENGTH - 1);
@@ -74,7 +73,7 @@ void COverview::damage() {
         return;
 
     blockDamageReporting = true;
-    g_pHyprRenderer->damageMonitor(MON);
+    HyprexpoCompat::renderer()->damageMonitor(MON);
     blockDamageReporting = false;
 }
 
@@ -100,7 +99,7 @@ void COverview::onDamageReported() {
     damage();
 
     blockDamageReporting = true;
-    g_pHyprRenderer->damageBox(texbox);
+    HyprexpoCompat::renderer()->damageBox(texbox);
     blockDamageReporting = false;
     MON->scheduleFrame();
 }
@@ -163,7 +162,7 @@ void COverview::close(bool switchToSelection) {
                 // Already the active workspace on OTHERMON: swapActiveWorkspaces
                 // directly sets both monitors' m_activeWorkspace, so this alone
                 // finishes the switch.
-                State::workspacePlacementController()->swapActiveWorkspaces(OTHERMON, MON);
+                HyprexpoCompat::workspacePlacement()->swapActiveWorkspaces(OTHERMON, MON);
             } else {
                 // Not currently visible on OTHERMON: moveWorkspaceToMonitor only
                 // relocates ownership (workspace->m_monitor) here - it only makes
@@ -173,17 +172,17 @@ void COverview::close(bool switchToSelection) {
                 // workspace silently becomes ours without ever being displayed,
                 // requiring a second attempt (now same-monitor) to actually see
                 // it.
-                State::workspacePlacementController()->moveWorkspaceToMonitor(NEWIDWS, MON, true);
+                HyprexpoCompat::workspacePlacement()->moveWorkspaceToMonitor(NEWIDWS, MON, true);
                 const auto CHANGE = Config::Actions::changeWorkspace(workspaceSelector(NEWIDWS));
                 if (!CHANGE)
-                    Log::logger->log(Log::ERR, "[hyprexpo] failed to change workspace: {}", CHANGE.error().message);
+                    LOG(Log::ERR, "[hyprexpo] failed to change workspace: {}", CHANGE.error().message);
             }
 
             (void)Config::Actions::focusMonitor(MON);
         } else {
             const auto CHANGE = Config::Actions::changeWorkspace(NEWIDWS ? workspaceSelector(NEWIDWS) : NEWSELECTOR);
             if (!CHANGE)
-                Log::logger->log(Log::ERR, "[hyprexpo] failed to change workspace: {}", CHANGE.error().message);
+                LOG(Log::ERR, "[hyprexpo] failed to change workspace: {}", CHANGE.error().message);
         }
 
         Animation::Workspace::startAnimation(MON->m_activeWorkspace, Animation::Workspace::ANIMATION_TYPE_IN, true, true);
@@ -239,7 +238,7 @@ void COverview::onWorkspaceChange() {
 }
 
 void COverview::render(Render::CRenderContext& ctx) {
-    g_pHyprRenderer->addPassElement(ctx, makeUnique<COverviewPassElement>());
+    HyprexpoCompat::renderer()->addPassElement(ctx, makeUnique<COverviewPassElement>());
 }
 
 bool COverview::shouldRenderOverviewForMonitor(const PHLMONITOR& monitor) const {
@@ -317,7 +316,7 @@ void COverview::fullRender(Render::CRenderContext& ctx) {
             // no shadow in this branch
 
             CRegion damage{0, 0, INT16_MAX, INT16_MAX};
-            Render::GL::g_pHyprOpenGL->renderTextureInternal(ctx, images[id].fb->getTexture(), texbox, {.damage = &damage, .a = 1.0, .round = tileRound, .roundingPower = ROUND_PWR});
+            HyprexpoCompat::gl()->renderTextureInternal(ctx, images[id].fb->getTexture(), texbox, {.damage = &damage, .a = 1.0, .round = tileRound, .roundingPower = ROUND_PWR});
         }
     }
 
@@ -373,15 +372,15 @@ void COverview::fullRender(Render::CRenderContext& ctx) {
                 grad.m_colors.push_back(spec.c2);
                 grad.m_angle = spec.angleDeg * (float)M_PI / 180.f;
                 grad.updateColorsOk();
-                Render::GL::g_pHyprOpenGL->renderBorder(ctx, box, grad, {.round = roundScaled, .roundingPower = ROUND_PWR, .borderSize = BWIDTH});
+                HyprexpoCompat::gl()->renderBorder(ctx, box, grad, {.round = roundScaled, .roundingPower = ROUND_PWR, .borderSize = BWIDTH});
             }
         } else if (!effectiveSpec.empty()) {
             Hyprexpo::SColorRGBA parsedColor;
             if (Hyprexpo::parseSolidColorSpec(effectiveSpec, parsedColor)) {
                 CHyprColor color{parsedColor.r, parsedColor.g, parsedColor.b, parsedColor.a};
-                Render::GL::g_pHyprOpenGL->renderBorder(ctx, box, color, {.round = roundScaled, .roundingPower = ROUND_PWR, .borderSize = BWIDTH});
+                HyprexpoCompat::gl()->renderBorder(ctx, box, color, {.round = roundScaled, .roundingPower = ROUND_PWR, .borderSize = BWIDTH});
             } else {
-                Log::logger->log(Log::ERR, "[hyprexpo] invalid border color config: {}", effectiveSpec);
+                LOG(Log::ERR, "[hyprexpo] invalid border color config: {}", effectiveSpec);
             }
         }
     };
@@ -405,7 +404,7 @@ void COverview::fullRender(Render::CRenderContext& ctx) {
             grad.m_colors.push_back(spec.c2);
             grad.m_angle = spec.angleDeg * (float)M_PI / 180.f;
             grad.updateColorsOk();
-            Render::GL::g_pHyprOpenGL->renderBorder(ctx, proxy, grad, {.round = round, .roundingPower = ROUND_PWR, .borderSize = borderWidth});
+            HyprexpoCompat::gl()->renderBorder(ctx, proxy, grad, {.round = round, .roundingPower = ROUND_PWR, .borderSize = borderWidth});
             return;
         }
 
@@ -413,9 +412,9 @@ void COverview::fullRender(Render::CRenderContext& ctx) {
         if (Hyprexpo::parseSolidColorSpec(effectiveSpec, parsedColor)) {
             Config::CGradientValueData grad{CHyprColor{parsedColor.r, parsedColor.g, parsedColor.b, parsedColor.a}};
             grad.updateColorsOk();
-            Render::GL::g_pHyprOpenGL->renderBorder(ctx, proxy, grad, {.round = round, .roundingPower = ROUND_PWR, .borderSize = borderWidth});
+            HyprexpoCompat::gl()->renderBorder(ctx, proxy, grad, {.round = round, .roundingPower = ROUND_PWR, .borderSize = borderWidth});
         } else
-            Log::logger->log(Log::ERR, "[hyprexpo] invalid drag_drop_proxy_border_color config: {}", effectiveSpec);
+            LOG(Log::ERR, "[hyprexpo] invalid drag_drop_proxy_border_color config: {}", effectiveSpec);
     };
 
     // Draw borders in order: hover (lowest), then current, then focus (highest priority)
@@ -487,14 +486,14 @@ void COverview::fullRender(Render::CRenderContext& ctx) {
                 const int targetMaxRound = std::max(0, (int)std::floor(std::min(targetProxy.w, targetProxy.h) / 2.0));
                 const int targetRound    = **PDRAGPROXYROUND >= 0 ? std::min(std::max(0, (int)std::lround((double)**PDRAGPROXYROUND * MON->m_scale)), targetMaxRound) :
                                                                    std::min(RND_FOC, targetMaxRound);
-                Render::GL::g_pHyprOpenGL->renderRect(ctx, targetProxy, CHyprColor{(uint64_t)**PDRAGPROXYACTCOL}, {.round = targetRound, .roundingPower = ROUND_PWR});
+                HyprexpoCompat::gl()->renderRect(ctx, targetProxy, CHyprColor{(uint64_t)**PDRAGPROXYACTCOL}, {.round = targetRound, .roundingPower = ROUND_PWR});
 
                 const int   borderWidth   = **PDRAGPROXYBWIDTH >= 0 ? **PDRAGPROXYBWIDTH : std::max(2, (int)**PBWIDTH + 1);
                 const std::string effectiveSpec = std::string{*PDRAGPROXYBORDER}.empty() ? std::string{*PBCOLFOC} : std::string{*PDRAGPROXYBORDER};
                 drawProxyBorder(targetProxy, targetRound, borderWidth, effectiveSpec, std::string{*PBGREFOC});
             }
 
-            Render::GL::g_pHyprOpenGL->renderRect(ctx, proxy, CHyprColor{(uint64_t)(dragMoved ? **PDRAGPROXYACTCOL : **PDRAGPROXYCOL)}, {.round = round, .roundingPower = ROUND_PWR});
+            HyprexpoCompat::gl()->renderRect(ctx, proxy, CHyprColor{(uint64_t)(dragMoved ? **PDRAGPROXYACTCOL : **PDRAGPROXYCOL)}, {.round = round, .roundingPower = ROUND_PWR});
 
             const int   borderWidth   = **PDRAGPROXYBWIDTH >= 0 ? **PDRAGPROXYBWIDTH : std::max(2, (int)**PBWIDTH + 1);
             std::string effectiveSpec = std::string{*PDRAGPROXYBORDER}.empty() ? std::string{*PBCOLFOC} : std::string{*PDRAGPROXYBORDER};

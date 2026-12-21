@@ -3,7 +3,7 @@
 #include "Overview.hpp"
 
 #include <hyprland/src/Compositor.hpp>
-#include <hyprland/src/managers/input/InputManager.hpp>
+#include "HyprlandHeadersCompat.hpp"
 #include <hyprland/src/output/Monitor.hpp>
 #include <hyprland/src/state/MonitorState.hpp>
 
@@ -13,7 +13,7 @@ void CExpoGesture::begin(const ITrackpadGesture::STrackpadGestureBegin& e) {
     m_lastDelta   = 0.F;
     m_firstUpdate = true;
 
-    const auto monitor = State::monitorState()->query().vec(g_pInputManager->getMouseCoordsInternal()).run();
+    const auto monitor = State::monitorState()->query().vec(HyprexpoCompat::inputManager()->getMouseCoordsInternal()).run();
     if (!monitor || !monitor->m_activeWorkspace)
         return;
 

@@ -21,14 +21,11 @@
 #include <hyprland/src/animation/AnimationManager.hpp>
 #include <hyprland/src/animation/WorkspaceAnimationController.hpp>
 #include <hyprland/src/pointer/cursor/CursorShapeOverrideController.hpp>
-#include <hyprland/src/managers/eventLoop/EventLoopManager.hpp>
-#include <hyprland/src/managers/eventLoop/EventLoopTimer.hpp>
-#include <hyprland/src/managers/input/InputManager.hpp>
+#include "HyprlandHeadersCompat.hpp"
 #include <hyprland/src/helpers/time/Time.hpp>
 #include <hyprland/src/helpers/varlist/VarList.hpp>
 #include <hyprland/src/helpers/Format.hpp>
 #include <hyprland/src/state/MonitorState.hpp>
-#include <hyprland/src/state/WorkspaceState.hpp>
 #include <hyprland/src/workspace/query/Query.hpp>
 #include <hyprland/src/state/workspace/Resolver.hpp>
 #include <drm_fourcc.h>
@@ -160,7 +157,7 @@ SConfigValueCompat* getConfigValue(HANDLE, const std::string& name) {
 #define HyprlandAPI CompatHyprlandAPI
 
 void clearWithColor(Render::CRenderContext& ctx, const CHyprColor& color) {
-    g_pHyprRenderer->draw(ctx, CClearPassElement::SClearData{color});
+    HyprexpoCompat::renderer()->draw(ctx, CClearPassElement::SClearData{color});
 }
 
 std::string workspaceSelector(const PHLWORKSPACE& workspace) {
@@ -171,7 +168,7 @@ PHLWORKSPACE findWorkspaceBySelector(const std::string& selector) {
     if (selector.empty())
         return nullptr;
 
-    for (const auto& w : State::workspaceState()->workspacesCopy()) {
+    for (const auto& w : HyprexpoCompat::workspaceState()->workspacesCopy()) {
         if (w && w->type() != Workspace::eWorkspaceType::SPECIAL && Workspace::selector(*w) == selector)
             return w;
     }
@@ -268,7 +265,7 @@ void restoreWorkspacePreviewState(const PHLWORKSPACE& workspace, const SWorkspac
 std::vector<std::pair<PHLWORKSPACE, SWorkspacePreviewState>> applyExclusiveWorkspacePreviewState(const PHLWORKSPACE& targetWorkspace) {
     std::vector<std::pair<PHLWORKSPACE, SWorkspacePreviewState>> states;
 
-    for (const auto& workspaceRef : State::workspaceState()->workspaces()) {
+    for (const auto& workspaceRef : HyprexpoCompat::workspaceState()->workspaces()) {
         const auto workspace = workspaceRef.lock();
         if (!workspace)
             continue;
@@ -324,7 +321,7 @@ void normalizeMonitorWorkspaceRenderState(PHLMONITOR monitor) {
     if (!monitor || !monitor->m_activeWorkspace)
         return;
 
-    for (const auto& workspaceRef : State::workspaceState()->workspaces()) {
+    for (const auto& workspaceRef : HyprexpoCompat::workspaceState()->workspaces()) {
         const auto workspace = workspaceRef.lock();
         if (!workspace || workspace->m_monitor != monitor || workspace->type() == Workspace::eWorkspaceType::SPECIAL)
             continue;
@@ -424,7 +421,7 @@ void settleWorkspaceMoveAnimations() {
 
 void ensureFramebuffer(COverview::SWorkspaceImage& image, const CBox& monbox, uint32_t drmFormat) {
     if (!image.fb)
-        image.fb = g_pHyprRenderer->createFB("hyprexpo");
+        image.fb = HyprexpoCompat::renderer()->createFB("hyprexpo");
 
     if (image.fb->m_size != monbox.size()) {
         image.fb->release();
@@ -482,8 +479,8 @@ PHLWORKSPACE activateWorkspaceForPreview(PHLMONITOR monitor, const PHLWORKSPACE&
         return previousWorkspace;
 
     monitor->m_activeWorkspace = workspace;
-    if (g_layoutManager)
-        g_layoutManager->recalculateMonitor(monitor);
+    if (HyprexpoCompat::layoutManager())
+        HyprexpoCompat::layoutManager()->recalculateMonitor(monitor);
     recalculateWorkspaceLayout(workspace);
 
     return previousWorkspace;
@@ -494,8 +491,8 @@ void restoreActiveWorkspaceAfterPreview(PHLMONITOR monitor, const PHLWORKSPACE& 
         return;
 
     monitor->m_activeWorkspace = workspace;
-    if (g_layoutManager)
-        g_layoutManager->recalculateMonitor(monitor);
+    if (HyprexpoCompat::layoutManager())
+        HyprexpoCompat::layoutManager()->recalculateMonitor(monitor);
     recalculateWorkspaceLayout(workspace);
 }
 
@@ -548,9 +545,9 @@ PHLWORKSPACE captureWorkspaceTile(PHLMONITOR fallbackMonitor, COverview::SWorksp
     ensureFramebuffer(image, monbox, framebufferFormatWithAlpha(targetMonitor->m_output->state->state().drmFormat));
 
     CRegion fakeDamage{0, 0, INT16_MAX, INT16_MAX};
-    g_pHyprRenderer->beginRender(targetMonitor, fakeDamage, Render::RENDER_MODE_FULL_FAKE, nullptr, image.fb);
+    HyprexpoCompat::renderer()->beginRender(targetMonitor, fakeDamage, Render::RENDER_MODE_FULL_FAKE, nullptr, image.fb);
 
-    auto& ctx                  = g_pHyprRenderer->context();
+    auto& ctx                  = HyprexpoCompat::renderer()->context();
     ctx.m_blockSurfaceFeedback = blockSurfaceFeedback;
 
     clearWithColor(ctx, CHyprColor{0, 0, 0, 1.0});
@@ -569,7 +566,7 @@ PHLWORKSPACE captureWorkspaceTile(PHLMONITOR fallbackMonitor, COverview::SWorksp
 
         {
             CPinnedWindowPreviewGuard pinnedWindowPreviewGuard{showPinnedWindowsInPreview()};
-            g_pHyprRenderer->renderWorkspace(ctx, targetMonitor, renderWS, Time::steadyNow(), monbox);
+            HyprexpoCompat::renderer()->renderWorkspace(ctx, targetMonitor, renderWS, Time::steadyNow(), monbox);
         }
 
         restoreWorkspaceWindowGoalState(windowState);
@@ -580,13 +577,13 @@ PHLWORKSPACE captureWorkspaceTile(PHLMONITOR fallbackMonitor, COverview::SWorksp
             targetMonitor->m_activeSpecialWorkspace.reset();
     } else {
         CPinnedWindowPreviewGuard pinnedWindowPreviewGuard{showPinnedWindowsInPreview()};
-        g_pHyprRenderer->renderWorkspace(ctx, targetMonitor, renderWS, Time::steadyNow(), monbox);
+        HyprexpoCompat::renderer()->renderWorkspace(ctx, targetMonitor, renderWS, Time::steadyNow(), monbox);
     }
 
     targetMonitor->m_activeSpecialWorkspace = openSpecial;
 
     ctx.m_data.blockScreenShader = true;
-    g_pHyprRenderer->endRender();
+    HyprexpoCompat::renderer()->endRender();
 
     targetMonitor->m_transform       = savedTransform;
     targetMonitor->m_pixelSize       = savedPixelSize;
@@ -611,7 +608,7 @@ void removeOverview(WP<Hyprutils::Animation::CBaseAnimatedVariable> thisptr) {
 
     // Force one normal compositor frame after the overview pass is removed.
     // Idle/empty workspaces may not produce their own damage immediately.
-    g_pHyprRenderer->damageMonitor(MON);
+    HyprexpoCompat::renderer()->damageMonitor(MON);
     MON->scheduleFrame();
 }
 
@@ -624,17 +621,17 @@ static void ensureOverviewCursorVisible(bool forceOverviewShape = false, bool re
     if (!shouldShowCursorDuringOverview())
         return;
 
-    g_pHyprRenderer->setCursorHidden(false);
+    HyprexpoCompat::renderer()->setCursorHidden(false);
     if (forceOverviewShape)
-        Pointer::Cursor::overrideController->setOverride("left_ptr", Pointer::Cursor::CURSOR_OVERRIDE_UNKNOWN);
+        HyprexpoCompat::cursorOverride()->setOverride("left_ptr", Pointer::Cursor::CURSOR_OVERRIDE_UNKNOWN);
     if (refreshPosition)
-        g_pInputManager->simulateMouseMovement();
+        HyprexpoCompat::inputManager()->simulateMouseMovement();
 }
 
 COverview::~COverview() {
-    Render::GL::g_pHyprOpenGL->makeEGLCurrent();
+    HyprexpoCompat::gl()->makeEGLCurrent();
     images.clear(); // otherwise we get a vram leak
-    Pointer::Cursor::overrideController->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_UNKNOWN);
+    HyprexpoCompat::cursorOverride()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_UNKNOWN);
     ensureOverviewCursorVisible(false, true);
     if (const auto MON = pMonitor.lock()) {
         normalizeMonitorWorkspaceRenderState(MON);
@@ -644,7 +641,7 @@ COverview::~COverview() {
 }
 
 COverview::COverview(PHLWORKSPACE startedOn_, bool swipe_) : startedOn(startedOn_), swipe(swipe_) {
-    const auto PMONITOR = State::monitorState()->query().vec(g_pInputManager->getMouseCoordsInternal()).run();
+    const auto PMONITOR = State::monitorState()->query().vec(HyprexpoCompat::inputManager()->getMouseCoordsInternal()).run();
     pMonitor            = PMONITOR;
 
     static auto* const* PGAPS    = (Config::INTEGER* const*)HyprlandAPI::getConfigValue(PHANDLE, "plugin:hyprexpo:gaps_in")->getDataStaticPtr();
@@ -664,7 +661,7 @@ COverview::COverview(PHLWORKSPACE startedOn_, bool swipe_) : startedOn(startedOn
     // Show every non-special workspace across all monitors that either has
     // windows or is some monitor's active workspace, ordered by ID.
     std::vector<PHLWORKSPACE> visible;
-    for (const auto& w : State::workspaceState()->workspacesCopy()) {
+    for (const auto& w : HyprexpoCompat::workspaceState()->workspacesCopy()) {
         if (!w || w->type() == Workspace::eWorkspaceType::SPECIAL)
             continue;
 
@@ -694,7 +691,7 @@ COverview::COverview(PHLWORKSPACE startedOn_, bool swipe_) : startedOn(startedOn
         images[i].workspace = workspaceSelector(visible[i]);
     // remaining images[] entries keep an empty selector (padding tiles)
 
-    Render::GL::g_pHyprOpenGL->makeEGLCurrent();
+    HyprexpoCompat::gl()->makeEGLCurrent();
 
     Vector2D tileSize       = pMonitor->m_size / SIDE_LENGTH;
     Vector2D tileRenderSize = (pMonitor->m_size - Vector2D{GAP_WIDTH * pMonitor->m_scale, GAP_WIDTH * pMonitor->m_scale} * (SIDE_LENGTH - 1)) / SIDE_LENGTH;
@@ -744,7 +741,7 @@ COverview::COverview(PHLWORKSPACE startedOn_, bool swipe_) : startedOn(startedOn
 
     ensureOverviewCursorVisible(true, true);
 
-    lastMousePosLocal = g_pInputManager->getMouseCoordsInternal() - pMonitor->m_position;
+    lastMousePosLocal = HyprexpoCompat::inputManager()->getMouseCoordsInternal() - pMonitor->m_position;
     updateHoveredFromMouse();
     kbFocusID = openedID;
 
@@ -755,7 +752,7 @@ COverview::COverview(PHLWORKSPACE startedOn_, bool swipe_) : startedOn(startedOn
         ensureOverviewCursorVisible();
 
         info.cancelled    = true;
-        lastMousePosLocal = g_pInputManager->getMouseCoordsInternal() - pMonitor->m_position;
+        lastMousePosLocal = HyprexpoCompat::inputManager()->getMouseCoordsInternal() - pMonitor->m_position;
         updateHoveredFromMouse();
         updateWindowDrag();
     };

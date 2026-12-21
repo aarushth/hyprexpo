@@ -12,12 +12,8 @@
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/output/Monitor.hpp>
 #include <hyprland/src/keybinds/Resolver.hpp>
-#include <hyprland/src/managers/SeatManager.hpp>
-#include <hyprland/src/managers/input/InputManager.hpp>
-#include <hyprland/src/managers/input/trackpad/GestureTypes.hpp>
-#include <hyprland/src/managers/input/trackpad/TrackpadGestures.hpp>
+#include "HyprlandHeadersCompat.hpp"
 #include <hyprland/src/state/MonitorState.hpp>
-#include <hyprland/src/state/WorkspaceState.hpp>
 #include <lua.hpp>
 #include <xkbcommon/xkbcommon.h>
 #include <algorithm>
@@ -114,7 +110,7 @@ bool shouldCancelOverview(const IKeyboard::SKeyEvent& event) {
         return false;
 
     const auto KEYCODE  = event.keycode + 8;
-    const auto KEYBOARD = g_pSeatManager->m_keyboard.lock();
+    const auto KEYBOARD = HyprexpoCompat::seatManager()->m_keyboard.lock();
 
     if (KEYBOARD && KEYBOARD->m_xkbState && matchesCancelKey(xkb_state_key_get_one_sym(KEYBOARD->m_xkbState, KEYCODE)))
         return true;
@@ -144,8 +140,8 @@ static SDispatchResult bringWindowFromWorkspace(const std::string& sourceWorkspa
     if (sourceWorkspace.empty())
         return {.success = false, .error = "selected workspace is empty"};
 
-    const auto focusState = Desktop::focusState();
-    const auto monitor    = focusState ? focusState->monitor() : State::monitorState()->query().vec(g_pInputManager->getMouseCoordsInternal()).run();
+    const auto& focusState = Desktop::focusState();
+    const auto monitor    = focusState ? focusState->monitor() : State::monitorState()->query().vec(HyprexpoCompat::inputManager()->getMouseCoordsInternal()).run();
     if (!monitor || !monitor->m_activeWorkspace)
         return {.success = false, .error = "no active monitor/workspace"};
 
@@ -217,7 +213,7 @@ static std::string workspaceArgForKeyEvent(const IKeyboard::SKeyEvent& event) {
         return "";
 
     const auto KEYCODE  = event.keycode + 8;
-    const auto KEYBOARD = g_pSeatManager->m_keyboard.lock();
+    const auto KEYBOARD = HyprexpoCompat::seatManager()->m_keyboard.lock();
 
     if (KEYBOARD && KEYBOARD->m_xkbState) {
         const auto arg = workspaceArgForKeysym(xkb_state_key_get_one_sym(KEYBOARD->m_xkbState, KEYCODE));
@@ -429,7 +425,7 @@ static SDispatchResult onExpoDispatcher(std::string arg) {
         if (g_pOverview)
             g_pOverview->close();
         else {
-            const auto PMONITOR = State::monitorState()->query().vec(g_pInputManager->getMouseCoordsInternal()).run();
+            const auto PMONITOR = State::monitorState()->query().vec(HyprexpoCompat::inputManager()->getMouseCoordsInternal()).run();
             if (!PMONITOR)
                 return {};
             renderingOverview = true;
@@ -454,7 +450,7 @@ static SDispatchResult onExpoDispatcher(std::string arg) {
     if (g_pOverview)
         return {};
 
-    const auto PMONITOR = State::monitorState()->query().vec(g_pInputManager->getMouseCoordsInternal()).run();
+    const auto PMONITOR = State::monitorState()->query().vec(HyprexpoCompat::inputManager()->getMouseCoordsInternal()).run();
     if (!PMONITOR)
         return {};
 
@@ -471,7 +467,7 @@ static SDispatchResult registerExpoGesture(int fingerCount, const std::string& d
     if (fingerCount <= 1 || fingerCount >= 10)
         return {.success = false, .error = std::format("invalid fingers '{}', expected 2-9", fingerCount)};
 
-    const auto direction = g_pTrackpadGestures->dirForString(directionName);
+    const auto direction = HyprexpoCompat::trackpadGestures()->dirForString(directionName);
     if (direction == TRACKPAD_GESTURE_DIR_NONE)
         return {.success = false, .error = std::format("invalid direction '{}'", directionName)};
 
@@ -483,9 +479,9 @@ static SDispatchResult registerExpoGesture(int fingerCount, const std::string& d
 
     std::expected<void, std::string> result;
     if (action == "expo")
-        result = g_pTrackpadGestures->addGesture(makeUnique<CExpoGesture>(), fingerCount, direction, modMask, deltaScale, disableInhibit);
+        result = HyprexpoCompat::trackpadGestures()->addGesture(makeUnique<CExpoGesture>(), fingerCount, direction, modMask, deltaScale, disableInhibit);
     else if (action == "unset")
-        result = g_pTrackpadGestures->removeGesture(fingerCount, direction, modMask, deltaScale, disableInhibit);
+        result = HyprexpoCompat::trackpadGestures()->removeGesture(fingerCount, direction, modMask, deltaScale, disableInhibit);
     else
         return {.success = false, .error = std::format("invalid action '{}', expected expo|unset", action)};
 

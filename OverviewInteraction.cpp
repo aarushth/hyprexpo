@@ -8,8 +8,7 @@
 #include <hyprland/src/desktop/state/GlobalWindowController.hpp>
 #include <hyprland/src/output/Monitor.hpp>
 #include <hyprland/src/pointer/cursor/CursorShapeOverrideController.hpp>
-#include <hyprland/src/managers/eventLoop/EventLoopManager.hpp>
-#include <hyprland/src/state/WorkspaceState.hpp>
+#include "HyprlandHeadersCompat.hpp"
 #include <hyprland/src/state/workspace/Resolver.hpp>
 #include <algorithm>
 #include <chrono>
@@ -207,7 +206,7 @@ void COverview::beginWindowDrag() {
     const auto POINT = tilePointToWorkspacePoint(dragSourceID, dragStartLocal);
     const auto BOX   = dragWindow->getWindowMainSurfaceBox();
     dragGrabOffset   = POINT - Vector2D{BOX.x, BOX.y};
-    Pointer::Cursor::overrideController->setOverride("grabbing", Pointer::Cursor::CURSOR_OVERRIDE_UNKNOWN);
+    HyprexpoCompat::cursorOverride()->setOverride("grabbing", Pointer::Cursor::CURSOR_OVERRIDE_UNKNOWN);
     damage();
 }
 
@@ -267,7 +266,7 @@ PHLWORKSPACE COverview::ensureWorkspaceForTile(int id) {
     if (!workspace) {
         const auto TARGET = State::Workspace::resolver()->getWorkspaceTargetFromString(image.workspace, MON);
         if (TARGET.valid())
-            workspace = State::workspaceState()->create(TARGET, MON, false);
+            workspace = HyprexpoCompat::workspaceState()->create(TARGET, MON, false);
         if (workspace)
             workspace->ready();
     }
@@ -287,7 +286,7 @@ bool COverview::finishWindowDrag() {
     dragGrabOffset = Vector2D{};
     dropIntent         = {};
     dropIntentTargetID = -1;
-    Pointer::Cursor::overrideController->setOverride("left_ptr", Pointer::Cursor::CURSOR_OVERRIDE_UNKNOWN);
+    HyprexpoCompat::cursorOverride()->setOverride("left_ptr", Pointer::Cursor::CURSOR_OVERRIDE_UNKNOWN);
 
     if (!WINDOW || !MOVED)
         return false;
@@ -411,7 +410,7 @@ void COverview::redrawDraggedWindowTiles(int source, int target) {
             self->updateTimeout(100ms);
         },
         nullptr);
-    g_pEventLoopManager->addTimer(redrawSettleTimer);
+    HyprexpoCompat::eventLoop()->addTimer(redrawSettleTimer);
 }
 
 void COverview::queueRedrawID(int id) {

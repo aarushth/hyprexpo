@@ -10,6 +10,7 @@
 #include "Dispatchers.hpp"
 #include "globals.hpp"
 #include "Overview.hpp"
+#include "HyprlandHeadersCompat.hpp"
 #include "PluginConfig.hpp"
 #include <stdexcept>
 #include <string>
@@ -139,7 +140,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
 APICALL EXPORT void PLUGIN_EXIT() {
     g_pOverview.reset();
-    Render::IHyprRenderer::currentPass(g_pHyprRenderer->context()).removeAllOfType("COverviewPassElement");
+    Render::IHyprRenderer::currentPass(HyprexpoCompat::renderer()->context()).removeAllOfType("COverviewPassElement");
 
     Config::mgr()->reload(); // we need to reload now to clear all the gestures
     resetDispatcherRuntime();
