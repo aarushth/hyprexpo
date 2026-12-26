@@ -1,10 +1,6 @@
 #pragma once
 
-#if __has_include(<hyprland/src/input/trackpad/gestures/ITrackpadGesture.hpp>)
 #include <hyprland/src/input/trackpad/gestures/ITrackpadGesture.hpp>
-#else
-#include <hyprland/src/managers/input/trackpad/gestures/ITrackpadGesture.hpp>
-#endif
 
 class CExpoGesture : public ITrackpadGesture {
   public:

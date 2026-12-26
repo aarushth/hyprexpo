@@ -2,7 +2,7 @@
 
 A workspace overview plugin for Hyprland. It shows one grid containing the workspaces from **all** your monitors, so you can jump between them, pull a workspace onto the current monitor, or drag windows from one workspace to another, with the keyboard, mouse, touchscreen or touchpad.
 
-Tracks **Hyprland 0.57.0**. Hyprland 0.57 is configured in Lua, so all configuration here is Lua too.
+Tracks **Hyprland `main`** (post-0.57.0; it no longer builds against the v0.57.0 release). Hyprland is configured in Lua, so all configuration here is Lua too.
 
 ## How it works
 
@@ -90,7 +90,7 @@ and load it from your `hyprland.lua`:
 hl.plugin.load(os.getenv("HOME") .. "/.local/share/hypr/plugins/hyprexpo.so")
 ```
 
-`nix build github:aarushth/hyprexpo` builds it on its own, against Hyprland v0.57.0.
+`nix build github:aarushth/hyprexpo` builds it on its own, against Hyprland `main`.
 
 ### Build from source
 

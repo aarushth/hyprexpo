@@ -2,9 +2,9 @@
   description = "hyprexpo — multi-monitor workspace overview plugin for Hyprland";
 
   inputs = {
-    # Pin the Hyprland this release is meant for. Users override it with
+    # Tracks Hyprland main (the plugin uses post-0.57.0 headers). Users override it with
     #   inputs.hyprexpo.inputs.hyprland.follows = "hyprland";
-    hyprland.url = "github:hyprwm/Hyprland/v0.57.0";
+    hyprland.url = "github:hyprwm/Hyprland";
     nixpkgs.follows = "hyprland/nixpkgs";
     systems.follows = "hyprland/systems";
   };

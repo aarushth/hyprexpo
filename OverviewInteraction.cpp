@@ -4,11 +4,13 @@
 #include "HyprexpoLogic.hpp"
 #include <hyprland/src/Compositor.hpp>
 #include <hyprland/src/config/ConfigValue.hpp>
-#include <hyprland/src/config/shared/actions/ConfigActions.hpp>
 #include <hyprland/src/desktop/state/GlobalWindowController.hpp>
 #include <hyprland/src/output/Monitor.hpp>
 #include <hyprland/src/pointer/cursor/CursorShapeOverrideController.hpp>
-#include "HyprlandHeadersCompat.hpp"
+#include <hyprland/src/actions/Actions.hpp>
+#include <hyprland/src/eventLoop/EventLoopManager.hpp>
+#include <hyprland/src/eventLoop/EventLoopTimer.hpp>
+#include <hyprland/src/state/workspace/State.hpp>
 #include <hyprland/src/state/workspace/Resolver.hpp>
 #include <algorithm>
 #include <chrono>
@@ -206,7 +208,7 @@ void COverview::beginWindowDrag() {
     const auto POINT = tilePointToWorkspacePoint(dragSourceID, dragStartLocal);
     const auto BOX   = dragWindow->getWindowMainSurfaceBox();
     dragGrabOffset   = POINT - Vector2D{BOX.x, BOX.y};
-    HyprexpoCompat::cursorOverride()->setOverride("grabbing", Pointer::Cursor::CURSOR_OVERRIDE_UNKNOWN);
+    Pointer::Cursor::overrideController()->setOverride("grabbing", Pointer::Cursor::CURSOR_OVERRIDE_UNKNOWN);
     damage();
 }
 
@@ -266,7 +268,7 @@ PHLWORKSPACE COverview::ensureWorkspaceForTile(int id) {
     if (!workspace) {
         const auto TARGET = State::Workspace::resolver()->getWorkspaceTargetFromString(image.workspace, MON);
         if (TARGET.valid())
-            workspace = HyprexpoCompat::workspaceState()->create(TARGET, MON, false);
+            workspace = State::Workspace::state()->create(TARGET, MON, false);
         if (workspace)
             workspace->ready();
     }
@@ -286,7 +288,7 @@ bool COverview::finishWindowDrag() {
     dragGrabOffset = Vector2D{};
     dropIntent         = {};
     dropIntentTargetID = -1;
-    HyprexpoCompat::cursorOverride()->setOverride("left_ptr", Pointer::Cursor::CURSOR_OVERRIDE_UNKNOWN);
+    Pointer::Cursor::overrideController()->setOverride("left_ptr", Pointer::Cursor::CURSOR_OVERRIDE_UNKNOWN);
 
     if (!WINDOW || !MOVED)
         return false;
@@ -410,7 +412,7 @@ void COverview::redrawDraggedWindowTiles(int source, int target) {
             self->updateTimeout(100ms);
         },
         nullptr);
-    HyprexpoCompat::eventLoop()->addTimer(redrawSettleTimer);
+    EventLoop::mgr()->addTimer(redrawSettleTimer);
 }
 
 void COverview::queueRedrawID(int id) {
@@ -670,14 +672,14 @@ void COverview::enterSubmapIfEnabled() {
     static auto* const* PKEYNAV = (Config::INTEGER* const*)HyprlandAPI::getConfigValue(PHANDLE, "plugin:hyprexpo:keynav_enable")->getDataStaticPtr();
     if (**PKEYNAV && !submapActive) {
         // switch to a dedicated submap for hyprexpo navigation
-        (void)Config::Actions::setSubmap("hyprexpo");
+        (void)Actions::setSubmap("hyprexpo");
         submapActive = true;
     }
 }
 
 void COverview::resetSubmapIfNeeded() {
     if (submapActive) {
-        (void)Config::Actions::setSubmap("reset");
+        (void)Actions::setSubmap("reset");
         submapActive = false;
     }
 }

@@ -9,12 +9,8 @@
 #include <hyprland/src/render/Texture.hpp>
 #include <hyprland/src/helpers/AnimatedVariable.hpp>
 #include <hyprland/src/helpers/signal/Signal.hpp>
-#if __has_include(<hyprland/src/eventLoop/EventLoopTimer.hpp>)
 #include <hyprland/src/eventLoop/EventLoopTimer.hpp>
 using CEventLoopTimer = EventLoop::CEventLoopTimer;
-#else
-#include <hyprland/src/managers/eventLoop/EventLoopTimer.hpp>
-#endif
 #include <string>
 #include <vector>
 
