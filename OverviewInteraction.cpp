@@ -3,6 +3,7 @@
 #include "OverviewInternal.hpp"
 #include "HyprexpoLogic.hpp"
 #include <hyprland/src/Compositor.hpp>
+#include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/config/ConfigValue.hpp>
 #include <hyprland/src/desktop/state/GlobalWindowController.hpp>
 #include <hyprland/src/output/Monitor.hpp>

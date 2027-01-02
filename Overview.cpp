@@ -10,10 +10,12 @@
 #define protected public
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/Compositor.hpp>
+#include <hyprland/src/pointer/cursor/CursorVisibilityController.hpp>
 #include <hyprland/src/config/ConfigValue.hpp>
 #include <hyprland/src/config/ConfigManager.hpp>
 #include <hyprland/src/config/shared/animation/AnimationTree.hpp>
 #include <hyprland/src/desktop/view/window/Window.hpp>
+#include <hyprland/src/output/Damage.hpp>
 #include <hyprland/src/desktop/view/window/WindowPresentation.hpp>
 #include <hyprland/src/layout/LayoutManager.hpp>
 #include <hyprland/src/layout/space/Space.hpp>
@@ -608,7 +610,7 @@ void removeOverview(WP<Hyprutils::Animation::CBaseAnimatedVariable> thisptr) {
 
     // Force one normal compositor frame after the overview pass is removed.
     // Idle/empty workspaces may not produce their own damage immediately.
-    Render::renderer()->damageMonitor(MON);
+    Monitor::Damage::monitor(MON);
     MON->scheduleFrame();
 }
 
@@ -621,7 +623,7 @@ static void ensureOverviewCursorVisible(bool forceOverviewShape = false, bool re
     if (!shouldShowCursorDuringOverview())
         return;
 
-    Render::renderer()->setCursorHidden(false);
+    Pointer::Cursor::visibility()->setHidden(false);
     if (forceOverviewShape)
         Pointer::Cursor::overrideController()->setOverride("left_ptr", Pointer::Cursor::CURSOR_OVERRIDE_UNKNOWN);
     if (refreshPosition)

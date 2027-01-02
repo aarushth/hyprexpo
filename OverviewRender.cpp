@@ -6,6 +6,8 @@
 #define private   public
 #define protected public
 #include <hyprland/src/Compositor.hpp>
+#include <hyprland/src/desktop/view/window/Window.hpp>
+#include <hyprland/src/output/Damage.hpp>
 #include <hyprland/src/config/ConfigValue.hpp>
 #include <hyprland/src/config/shared/complex/ComplexDataTypes.hpp>
 #include <hyprland/src/animation/WorkspaceAnimationController.hpp>
@@ -73,7 +75,7 @@ void COverview::damage() {
         return;
 
     blockDamageReporting = true;
-    Render::renderer()->damageMonitor(MON);
+    Monitor::Damage::monitor(MON);
     blockDamageReporting = false;
 }
 
@@ -99,7 +101,7 @@ void COverview::onDamageReported() {
     damage();
 
     blockDamageReporting = true;
-    Render::renderer()->damageBox(texbox);
+    Monitor::Damage::box(texbox);
     blockDamageReporting = false;
     MON->scheduleFrame();
 }
